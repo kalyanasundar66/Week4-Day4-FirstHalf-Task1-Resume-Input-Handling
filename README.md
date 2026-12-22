@@ -30,7 +30,7 @@ This project was developed as part of the **Prompt Engineering – Week 4, Day 4
 - Extract PDF text using PyMuPDF.
 - Read plain-text resume files.
 - Clean extra spaces, common resume headers, and page-number labels.
-- Remove repeated page-edge headers and footers from subsequent PDF pages.
+- Detect repeated page-edge headers and footers.
 - Preserve candidate information on the first page.
 - Calculate character counts for each resume.
 - Calculate token counts using `tiktoken`.
@@ -121,7 +121,7 @@ The `read_resume(file_path)` function:
 - Distinguishes empty PDFs from image-based scanned PDFs when embedded images are detected.
 - Detects and reports corrupt or invalid PDF files.
 - Handles invalid text encoding in TXT files.
-- Removes repeated page-edge lines from subsequent PDF pages.
+- Removes detected repeated page-edge lines from subsequent PDF pages.
 
 ### 6.2 Text Cleaning
 
@@ -148,19 +148,43 @@ The `clean_resume_text(text)` function performs the following operations:
 
 ### 6.3 Repeated Header and Footer Handling
 
-Implemented in `src/resume_reader.py` through `remove_repeated_page_headers(page_texts)`.
+Implemented in `src/resume_reader.py` through:
+
+`remove_repeated_page_headers(page_texts)`
 
 The function:
 
-- Examines the top and bottom three lines of subsequent PDF pages.
-- Identifies identical repeated edge lines.
-- Uses a set to prevent overlapping top and bottom sections from being counted twice on the same page.
-- Removes detected repeated lines from subsequent pages.
-- Preserves the entire first page to protect important candidate information, such as name and email.
+1. Examines the top and bottom three lines of every PDF page.
+2. Identifies identical non-empty lines appearing at page edges.
+3. Uses a set to prevent overlapping top and bottom sections from being counted twice on the same page.
+4. Counts repeated edge lines across all pages, including the first page.
+5. Identifies lines appearing at page edges on at least two pages.
+6. Preserves the entire first page.
+7. Removes matching repeated edge lines from subsequent pages.
 
-**Example multi-page test:**
+**Important:** The first page is preserved to protect candidate information such as the candidate's name, email address, and contact details.
 
-Input:
+The repeated-header detection uses the following condition:
+
+```python
+repeated_headers = {
+    line
+    for line, count in line_counts.items()
+    if count >= 2
+}
+```
+
+The removal process skips the first page:
+
+```python
+if page_index == 0:
+    cleaned_pages.append("\n".join(lines))
+    continue
+```
+
+This approach allows repeated headers to be detected in a two-page PDF while retaining the first page's content.
+
+**Example test input:**
 
 ```text
 Page 1:
@@ -173,40 +197,16 @@ Page 2:
 Kalyana Sundar
 kalyana@example.com
 Python Developer
-Experience
-
-Page 3:
-Kalyana Sundar
-kalyana@example.com
 Certifications
 AWS Cloud Practitioner
 ```
 
-Expected behaviour:
+**Expected behaviour:**
 
-- Page 1 retains candidate name, email, and other content.
-- Repeated edge headers are removed from subsequent pages.
-- Meaningful content such as certifications is preserved.
-
-**Actual regression test result:**
-
-```text
---- PAGE 1 ---
-Kalyana Sundar
-kalyana@example.com
-Python Developer
-Experience
-
---- PAGE 2 ---
-Python Developer
-Experience
-
---- PAGE 3 ---
-Certifications
-AWS Cloud Practitioner
-```
-
-The first page was preserved successfully, and repeated candidate name and email lines were removed from the later pages.
+- Page 1 remains unchanged.
+- Matching repeated edge lines are removed from page 2.
+- The first page's candidate information is preserved.
+- Non-repeated content on later pages is retained.
 
 ### 6.4 Character and Token Counting
 
@@ -371,37 +371,34 @@ Total tokens: 594
 
 ## 10. Multi-Page PDF Regression Test
 
-A separate regression test was performed to verify that candidate details on the first page are not removed when repeated headers are detected.
+A separate regression test is intended to verify that candidate details on the first page are not removed when repeated headers are detected.
 
 Test scenarios:
 
 1. Preserve candidate name and email on page 1.
 2. Detect repeated candidate details on subsequent pages.
-3. Remove repeated edge lines from later pages.
-4. Preserve meaningful content such as certifications.
+3. Remove matching repeated edge lines from later pages.
+4. Preserve non-repeated content.
 5. Prevent overlapping top and bottom sections from being counted twice.
 
-**Actual result: PASS**
+**Two-page regression test command:**
 
-```text
---- PAGE 1 ---
-Kalyana Sundar
-kalyana@example.com
-Python Developer
-Experience
-
---- PAGE 2 ---
-Python Developer
-Experience
-
---- PAGE 3 ---
-Certifications
-AWS Cloud Practitioner
+```powershell
+python -c "from src.resume_reader import remove_repeated_page_headers; pages=['Kalyana Sundar\nkalyana@example.com\nPython Developer\nExperience','Kalyana Sundar\nkalyana@example.com\nPython Developer\nCertifications\nAWS Cloud Practitioner\nProjects']; result=remove_repeated_page_headers(pages); print('\n--- PAGE 1 ---\n'+result[0]); print('\n--- PAGE 2 ---\n'+result[1])"
 ```
+
+Expected behaviour:
+
+- Page 1 remains unchanged.
+- Repeated edge lines are removed from page 2.
+- Remaining page 2 content is preserved.
+
+Run this command to verify the current implementation before recording the regression test as passed.
 
 ## 11. Git and GitHub Version Control
 
-**Repository:**  
+**GitHub Repository:**
+
 https://github.com/kalyanasundar66/Week4-Day4-FirstHalf-Task1-Resume-Input-Handling
 
 **Development branch:**
@@ -410,21 +407,21 @@ https://github.com/kalyanasundar66/Week4-Day4-FirstHalf-Task1-Resume-Input-Handl
 feature/resume-analyzer
 ```
 
-**Latest fix commit:**
+**Latest code fix commit:**
 
 ```text
-1e1fee0 Preserve first-page resume headers
+727f7b9 Fix repeated header detection across all PDF pages
 ```
 
-**Commit operation:**
+**Git commands used:**
 
-```bash
+```powershell
 git add src/resume_reader.py
-git commit -m "Preserve first-page resume headers"
+git commit -m "Fix repeated header detection across all PDF pages"
 git push origin feature/resume-analyzer
 ```
 
-**Git verification:**
+**Latest verified Git status after the code push:**
 
 ```text
 On branch feature/resume-analyzer
@@ -433,7 +430,7 @@ Your branch is up to date with 'origin/feature/resume-analyzer'.
 nothing to commit, working tree clean
 ```
 
-The latest first-page header-preservation fix was successfully pushed to the remote branch.
+The latest resume-reader fix was successfully pushed to the remote development branch.
 
 ## 12. Key Learnings
 
@@ -454,11 +451,11 @@ Through this project, I learned:
 
 ## 13. Limitations
 
-- OCR functionality is not implemented. Scanned PDFs are detected but their image contents cannot be extracted as text.
+- OCR functionality is not implemented. Scanned PDFs are detected, but their image contents cannot be extracted as text.
 - Scanned PDF detection relies on embedded image detection when no extractable text is found. It may not identify every possible scanned-document format.
-- Repeated header and footer removal is limited to identical lines appearing in the first or last three lines of subsequent PDF pages.
+- Repeated header and footer removal is limited to identical lines appearing in the first or last three lines of PDF pages.
 - The first PDF page is intentionally preserved to protect candidate information.
-- Repeated meaningful content at the edges of later pages could potentially be removed if it appears identically on multiple pages.
+- Repeated meaningful content at the edges of multiple pages could potentially be removed if it appears identically on multiple pages.
 - Standalone one-to-three-digit lines are treated as page numbers, so meaningful standalone numbers in that format could also be removed.
 - Token counts depend on the selected tokenizer encoding (`cl100k_base`).
 
@@ -479,9 +476,10 @@ Implemented and tested:
 - Scanned PDF detection.
 - Corrupt PDF handling.
 - Zero-byte PDF handling.
-- Multi-page header-preservation regression test.
 - Batch processing with exception handling.
 - Git commit and remote branch push.
+
+The separate two-page regression test should be executed against the latest code before marking that specific test as passed.
 
 ---
 
