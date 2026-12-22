@@ -6,13 +6,14 @@ from collections import Counter
 
 
 
+
 def remove_repeated_page_headers(page_texts):
     """
     Remove identical lines repeated in the top or bottom
     three lines across multiple PDF pages.
 
-    Preserve the first page because it may contain
-    important candidate details such as name and email.
+    Detect repeated lines across all pages, but preserve
+    the first page to protect candidate information.
     """
 
     if len(page_texts) < 2:
@@ -25,8 +26,9 @@ def remove_repeated_page_headers(page_texts):
 
     repeated_lines = []
 
-    # Identify repeated edge lines on pages after page 1.
-    for lines in page_lines[1:]:
+    # Identify edge lines repeated across all pages,
+    # including page 1.
+    for lines in page_lines:
 
         edge_lines = set(
             line.strip()
@@ -48,7 +50,7 @@ def remove_repeated_page_headers(page_texts):
 
     for page_index, lines in enumerate(page_lines):
 
-        # Always preserve the first page.
+        # Preserve the first page completely.
         if page_index == 0:
             cleaned_pages.append("\n".join(lines))
             continue
@@ -75,6 +77,7 @@ def remove_repeated_page_headers(page_texts):
         )
 
     return cleaned_pages
+
 
 def read_resume(file_path):
     """
