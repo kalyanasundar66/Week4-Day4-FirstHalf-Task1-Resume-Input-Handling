@@ -4,10 +4,14 @@ from pathlib import Path
 from collections import Counter
 
 
+
 def remove_repeated_page_headers(page_texts):
     """
     Remove identical lines repeated in the top or bottom
     three lines across multiple PDF pages.
+
+    A set ensures that overlapping top and bottom
+    sections are counted only once per page.
     """
 
     if len(page_texts) < 2:
@@ -22,13 +26,15 @@ def remove_repeated_page_headers(page_texts):
 
     for lines in page_lines:
 
-        edge_lines = lines[:3] + lines[-3:]
-
-        repeated_lines.extend(
+        # Use a set to prevent duplicate counting
+        # when top and bottom three lines overlap.
+        edge_lines = set(
             line.strip()
-            for line in edge_lines
+            for line in lines[:3] + lines[-3:]
             if line.strip()
         )
+
+        repeated_lines.extend(edge_lines)
 
     line_counts = Counter(repeated_lines)
 
@@ -64,6 +70,7 @@ def remove_repeated_page_headers(page_texts):
         )
 
     return cleaned_pages
+
 
 
 def read_resume(file_path):
