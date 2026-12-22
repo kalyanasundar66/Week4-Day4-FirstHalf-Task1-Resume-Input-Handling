@@ -4,11 +4,7 @@ import re
 
 def clean_resume_text(text):
     """
-    Clean extracted resume text.
-
-    Removes extra spaces, common resume headers,
-    and page-number labels while preserving
-    ordinary numbers such as years and phone numbers.
+    Clean resume text while preserving meaningful numbers.
     """
 
     if not text or not text.strip():
@@ -24,33 +20,43 @@ def clean_resume_text(text):
         if not line:
             continue
 
-        # Remove page labels such as:
-        # Page 1
-        # Page 1 of 2
-        # Page 2/3
+        # Remove page labels: Page 1, Page 1 of 2, Page 2/3
         if re.fullmatch(
-            r"page\s+\d+(\s+of\s+\d+)?",
+            r"page\s+\d+(\s+of\s+\d+|/\d+)?",
             line,
             re.IGNORECASE
         ):
             continue
 
+        # Remove page numbers: 1, 2, 3
+        if re.fullmatch(r"\d{1,3}", line):
+            continue
+
+        # Remove formatted page numbers: - 2 -, -- 3 --
+        if re.fullmatch(r"[-–—]\s*\d{1,3}\s*[-–—]", line):
+            continue
+
+        # Remove page numbers: 2 of 3
         if re.fullmatch(
-            r"page\s+\d+\s*/\s*\d+",
+            r"\d{1,3}\s+of\s+\d{1,3}",
             line,
             re.IGNORECASE
         ):
             continue
 
-        # Remove common resume header labels
+        # Remove page numbers: 2/3
+        if re.fullmatch(r"\d{1,3}\s*/\s*\d{1,3}", line):
+            continue
+
+        # Remove common resume headings
         if line.lower() in [
             "resume",
-            "curriculum vitae",
-            "cv"
+            "cv",
+            "curriculum vitae"
         ]:
             continue
 
-        # Normalize multiple spaces
+        # Normalize extra spaces
         line = re.sub(r"\s+", " ", line)
 
         cleaned_lines.append(line)

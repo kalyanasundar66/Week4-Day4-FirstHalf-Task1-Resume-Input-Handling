@@ -1,15 +1,74 @@
 
 import pymupdf
 from pathlib import Path
+from collections import Counter
+
+
+def remove_repeated_page_headers(page_texts):
+    """
+    Remove identical lines repeated in the top or bottom
+    three lines across multiple PDF pages.
+    """
+
+    if len(page_texts) < 2:
+        return page_texts
+
+    page_lines = [
+        text.splitlines()
+        for text in page_texts
+    ]
+
+    repeated_lines = []
+
+    for lines in page_lines:
+
+        edge_lines = lines[:3] + lines[-3:]
+
+        repeated_lines.extend(
+            line.strip()
+            for line in edge_lines
+            if line.strip()
+        )
+
+    line_counts = Counter(repeated_lines)
+
+    repeated_headers = {
+        line
+        for line, count in line_counts.items()
+        if count >= 2
+    }
+
+    cleaned_pages = []
+
+    for lines in page_lines:
+
+        cleaned_lines = []
+
+        for index, line in enumerate(lines):
+
+            is_edge = (
+                index < 3 or
+                index >= len(lines) - 3
+            )
+
+            if (
+                is_edge and
+                line.strip() in repeated_headers
+            ):
+                continue
+
+            cleaned_lines.append(line)
+
+        cleaned_pages.append(
+            "\n".join(cleaned_lines)
+        )
+
+    return cleaned_pages
 
 
 def read_resume(file_path):
     """
     Read resume content from PDF or TXT files.
-
-    Raises:
-        FileNotFoundError: If the file does not exist.
-        ValueError: If the file is empty or scanned.
     """
 
     file_path = Path(file_path)
@@ -19,48 +78,86 @@ def read_resume(file_path):
             f"Resume file not found: {file_path}"
         )
 
+    if not file_path.is_file():
+        raise ValueError(
+            f"Invalid file path: {file_path}"
+        )
+
+    # Check zero-byte files
+    if file_path.stat().st_size == 0:
+        raise ValueError(
+            "Resume file is empty (0 bytes)."
+        )
+
     # Read PDF files
     if file_path.suffix.lower() == ".pdf":
 
-        extracted_text = []
-        has_images = False
+        try:
 
-        with pymupdf.open(file_path) as document:
+            with pymupdf.open(file_path) as document:
 
-            for page in document:
-                page_text = page.get_text()
-                extracted_text.append(page_text)
+                page_texts = []
+                has_images = False
 
-                if page.get_images(full=True):
-                    has_images = True
+                for page in document:
 
-        resume_text = "\n".join(extracted_text)
+                    page_texts.append(
+                        page.get_text()
+                    )
 
-        # Distinguish scanned and empty PDFs
-        if not resume_text.strip():
+                    if page.get_images(full=True):
+                        has_images = True
 
-            if has_images:
-                raise ValueError(
-                    "No text found - scanned file. "
-                    "OCR is required to read this PDF."
+                # Check whether PDF has extractable text
+                resume_text = "\n".join(page_texts)
+
+                if not resume_text.strip():
+
+                    if has_images:
+                        raise ValueError(
+                            "No text found - scanned file. "
+                            "OCR is required to read this PDF."
+                        )
+
+                    raise ValueError(
+                        "No text found - empty PDF."
+                    )
+
+                # Remove repeated page headers and footers
+                cleaned_pages = remove_repeated_page_headers(
+                    page_texts
                 )
 
+                resume_text = "\n".join(cleaned_pages)
+
+        except ValueError:
+            raise
+
+        except Exception as error:
             raise ValueError(
-                "No text found - empty PDF."
-            )
+                "Unable to read PDF - corrupt or invalid PDF file."
+            ) from error
 
     # Read TXT files
     elif file_path.suffix.lower() == ".txt":
 
-        with open(
-            file_path,
-            "r",
-            encoding="utf-8"
-        ) as file:
-            resume_text = file.read()
+        try:
+            with open(
+                file_path,
+                "r",
+                encoding="utf-8"
+            ) as file:
+                resume_text = file.read()
+
+        except UnicodeDecodeError as error:
+            raise ValueError(
+                "Unable to read TXT file - invalid text encoding."
+            ) from error
 
         if not resume_text.strip():
-            raise ValueError("Resume file is empty.")
+            raise ValueError(
+                "Resume file is empty."
+            )
 
     else:
         raise ValueError(
