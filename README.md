@@ -5,7 +5,7 @@
 ![Tokenizer](https://img.shields.io/badge/Tokenizer-tiktoken-orange.svg)
 ![Status](https://img.shields.io/badge/Project-Completed-success.svg)
 
-## Project Overview
+## 1. Project Overview
 
 This project implements the resume input-handling component of an AI Resume Analyzer.
 
@@ -22,22 +22,22 @@ The application processes all available resumes without stopping when an individ
 
 This project was developed as part of the **Prompt Engineering – Week 4, Day 4, First Half, Task 1: Resume Input Handling** assignment.
 
-## Project Objectives
+## 2. Project Objectives
 
 - Create a Git feature branch named `feature/resume-analyzer`.
-- Collect and process 8 sample resumes in PDF and TXT formats.
+- Collect 8 dummy sample resumes in PDF and TXT formats.
 - Implement a reusable `read_resume(path)` function.
 - Extract PDF text using PyMuPDF.
 - Read plain-text resume files.
 - Clean extra spaces, common resume headers, and page-number labels.
-- Remove repeated page-edge headers and footers across PDF pages.
-- Preserve meaningful numbers such as years and phone numbers.
+- Remove repeated page-edge headers and footers from subsequent PDF pages.
+- Preserve candidate information on the first page.
 - Calculate character counts for each resume.
 - Calculate token counts using `tiktoken`.
 - Detect empty, scanned, corrupt, and zero-byte PDF files.
 - Display clear error messages without stopping the complete processing operation.
 
-## Technologies Used
+## 3. Technologies Used
 
 | Technology | Purpose |
 |---|---|
@@ -50,7 +50,7 @@ This project was developed as part of the **Prompt Engineering – Week 4, Day 4
 | Git | Version control |
 | GitHub | Repository hosting |
 
-## Project Structure
+## 4. Project Structure
 
 ```text
 Resume Input Handling/
@@ -82,7 +82,7 @@ Resume Input Handling/
 └── .gitignore
 ```
 
-## Dataset Description
+## 5. Dataset Description
 
 The project contains 8 dummy sample resumes and 4 additional files for testing error-handling functionality.
 
@@ -103,16 +103,16 @@ The project contains 8 dummy sample resumes and 4 additional files for testing e
 
 All sample resumes use dummy information for project testing.
 
-## Implementation Details
+## 6. Implementation Details
 
-### 1. Resume Text Extraction
+### 6.1 Resume Text Extraction
 
 Implemented in `src/resume_reader.py`.
 
 The `read_resume(file_path)` function:
 
 - Checks whether the input file exists.
-- Checks whether the input path is a file.
+- Checks whether the input path is a valid file.
 - Detects zero-byte files before attempting extraction.
 - Identifies the file format using its extension.
 - Extracts PDF text using PyMuPDF.
@@ -121,9 +121,9 @@ The `read_resume(file_path)` function:
 - Distinguishes empty PDFs from image-based scanned PDFs when embedded images are detected.
 - Detects and reports corrupt or invalid PDF files.
 - Handles invalid text encoding in TXT files.
-- Removes repeated lines found in the top or bottom three lines across multiple PDF pages.
+- Removes repeated page-edge lines from subsequent PDF pages.
 
-### 2. Text Cleaning
+### 6.2 Text Cleaning
 
 Implemented in `src/text_cleaner.py`.
 
@@ -144,37 +144,73 @@ The `clean_resume_text(text)` function performs the following operations:
   - `- 2 -`
   - `2 of 3`
   - `2/3`
-- Preserves meaningful numeric information such as years and phone numbers.
-- Removes repeated page-edge headers and footers through the PDF extraction module.
+- Preserves other meaningful numeric information, although standalone one-to-three-digit lines may be treated as page numbers.
 
-**Example input:**
+### 6.3 Repeated Header and Footer Handling
 
-```text
-Resume
+Implemented in `src/resume_reader.py` through `remove_repeated_page_headers(page_texts)`.
 
-2021
-9876543210
+The function:
 
-Page 1 of 2
+- Examines the top and bottom three lines of subsequent PDF pages.
+- Identifies identical repeated edge lines.
+- Uses a set to prevent overlapping top and bottom sections from being counted twice on the same page.
+- Removes detected repeated lines from subsequent pages.
+- Preserves the entire first page to protect important candidate information, such as name and email.
 
-Python Developer
+**Example multi-page test:**
 
-Page 2/2
-```
-
-**Cleaned output:**
+Input:
 
 ```text
-2021
-9876543210
+Page 1:
+Kalyana Sundar
+kalyana@example.com
 Python Developer
+Experience
+
+Page 2:
+Kalyana Sundar
+kalyana@example.com
+Python Developer
+Experience
+
+Page 3:
+Kalyana Sundar
+kalyana@example.com
+Certifications
+AWS Cloud Practitioner
 ```
 
-### 3. Character and Token Counting
+Expected behaviour:
+
+- Page 1 retains candidate name, email, and other content.
+- Repeated edge headers are removed from subsequent pages.
+- Meaningful content such as certifications is preserved.
+
+**Actual regression test result:**
+
+```text
+--- PAGE 1 ---
+Kalyana Sundar
+kalyana@example.com
+Python Developer
+Experience
+
+--- PAGE 2 ---
+Python Developer
+Experience
+
+--- PAGE 3 ---
+Certifications
+AWS Cloud Practitioner
+```
+
+The first page was preserved successfully, and repeated candidate name and email lines were removed from the later pages.
+
+### 6.4 Character and Token Counting
 
 Implemented in `main.py`.
-
-The application calculates:
 
 **Character count**
 
@@ -203,7 +239,7 @@ def count_tokens(text):
 
 The application uses the `cl100k_base` encoding instead of approximate whitespace-based word counting.
 
-### 4. Error Handling
+## 7. Error Handling
 
 The application handles different input and PDF extraction errors.
 
@@ -219,7 +255,7 @@ The application handles different input and PDF extraction errors.
 
 The main processing function uses exception handling to ensure that one problematic resume does not interrupt the remaining resume processing.
 
-## Installation and Execution
+## 8. Installation and Execution
 
 ### Step 1: Clone the repository
 
@@ -259,17 +295,17 @@ pip install -r requirements.txt
 python main.py
 ```
 
-## Actual Execution Results
+## 9. Actual Execution Results
 
-The application was successfully executed using 12 files:
+The application was executed using 12 files:
 
-- 8 valid sample resumes
-- 1 empty PDF
-- 1 image-based scanned PDF
-- 1 corrupt PDF
-- 1 zero-byte PDF
+- 8 valid sample resumes.
+- 1 empty PDF.
+- 1 image-based scanned PDF.
+- 1 corrupt PDF.
+- 1 zero-byte PDF.
 
-### Resume Analysis Report
+### 9.1 Resume Analysis Report
 
 | Resume | Format | Characters | Tokens |
 |---|---|---:|---:|
@@ -283,7 +319,7 @@ The application was successfully executed using 12 files:
 | resume_08.txt | TXT | 298 | 66 |
 | **Total** | **8 resumes** | **2,648** | **594** |
 
-### Error-Handling Results
+### 9.2 Error-Handling Results
 
 ```text
 corrupt_resume.pdf: Error - Unable to read PDF - corrupt or invalid PDF file.
@@ -295,7 +331,7 @@ scanned_resume.pdf: Error - No text found - scanned file. OCR is required to rea
 zero_byte_resume.pdf: Error - Resume file is empty (0 bytes).
 ```
 
-### Final Execution Summary
+### 9.3 Final Execution Summary
 
 ```text
 =================================================================
@@ -331,66 +367,121 @@ Total tokens: 594
 =================================================================
 ```
 
-## Execution Summary
+**Execution result:** 8 valid resumes were successfully processed, and all 4 error test files produced the expected error categories. The application completed without crashing.
 
-| Metric | Actual Result |
-|---|---:|
-| Total files processed | 12 |
-| Successfully processed resumes | 8 |
-| Failed files | 4 |
-| Total characters | 2,648 |
-| Total tokens | 594 |
-| Application crash | No |
+## 10. Multi-Page PDF Regression Test
 
-**Result:** All 8 valid resumes were successfully processed, and all 4 invalid or unreadable PDF test cases produced appropriate error messages. The application completed without crashing.
+A separate regression test was performed to verify that candidate details on the first page are not removed when repeated headers are detected.
 
-## Key Learnings
+Test scenarios:
+
+1. Preserve candidate name and email on page 1.
+2. Detect repeated candidate details on subsequent pages.
+3. Remove repeated edge lines from later pages.
+4. Preserve meaningful content such as certifications.
+5. Prevent overlapping top and bottom sections from being counted twice.
+
+**Actual result: PASS**
+
+```text
+--- PAGE 1 ---
+Kalyana Sundar
+kalyana@example.com
+Python Developer
+Experience
+
+--- PAGE 2 ---
+Python Developer
+Experience
+
+--- PAGE 3 ---
+Certifications
+AWS Cloud Practitioner
+```
+
+## 11. Git and GitHub Version Control
+
+**Repository:**  
+https://github.com/kalyanasundar66/Week4-Day4-FirstHalf-Task1-Resume-Input-Handling
+
+**Development branch:**
+
+```text
+feature/resume-analyzer
+```
+
+**Latest fix commit:**
+
+```text
+1e1fee0 Preserve first-page resume headers
+```
+
+**Commit operation:**
+
+```bash
+git add src/resume_reader.py
+git commit -m "Preserve first-page resume headers"
+git push origin feature/resume-analyzer
+```
+
+**Git verification:**
+
+```text
+On branch feature/resume-analyzer
+Your branch is up to date with 'origin/feature/resume-analyzer'.
+
+nothing to commit, working tree clean
+```
+
+The latest first-page header-preservation fix was successfully pushed to the remote branch.
+
+## 12. Key Learnings
 
 Through this project, I learned:
 
 1. How to extract text from PDF and TXT documents using Python.
 2. How to use PyMuPDF for PDF text extraction and image detection.
 3. How to clean extracted text using regular expressions.
-4. How to preserve meaningful numeric information while removing page-number labels.
+4. How to preserve meaningful information while removing page-number labels.
 5. How to detect repeated page-edge headers and footers.
-6. How to calculate character counts and tokenizer-based token counts.
-7. How to use `tiktoken` for tokenization.
-8. How to handle empty, scanned, corrupt, and zero-byte PDF files.
-9. How to use exception handling to prevent an entire batch process from stopping.
-10. How to organize a Python project using reusable modules.
-11. How to manage project changes using Git and GitHub.
+6. How to preserve first-page candidate information in multi-page documents.
+7. How to calculate character counts and tokenizer-based token counts.
+8. How to use `tiktoken` for tokenization.
+9. How to handle empty, scanned, corrupt, and zero-byte PDF files.
+10. How to use exception handling to prevent an entire batch process from stopping.
+11. How to organize a Python project using reusable modules.
+12. How to manage project changes using Git branches and commits.
 
-## Limitations
+## 13. Limitations
 
 - OCR functionality is not implemented. Scanned PDFs are detected but their image contents cannot be extracted as text.
 - Scanned PDF detection relies on embedded image detection when no extractable text is found. It may not identify every possible scanned-document format.
-- Repeated header and footer removal is limited to identical lines appearing in the first or last three lines of multiple PDF pages.
+- Repeated header and footer removal is limited to identical lines appearing in the first or last three lines of subsequent PDF pages.
+- The first PDF page is intentionally preserved to protect candidate information.
+- Repeated meaningful content at the edges of later pages could potentially be removed if it appears identically on multiple pages.
 - Standalone one-to-three-digit lines are treated as page numbers, so meaningful standalone numbers in that format could also be removed.
 - Token counts depend on the selected tokenizer encoding (`cl100k_base`).
 
-## GitHub Repository
-
-**Repository:** [Week4-Day4-FirstHalf-Task1-Resume-Input-Handling](https://github.com/kalyanasundar66/Week4-Day4-FirstHalf-Task1-Resume-Input-Handling)
-
-**Development Branch:** `feature/resume-analyzer`
-
-## Project Status
+## 14. Project Status
 
 **Completed**
 
-Implemented and verified:
+Implemented and tested:
 
-- PDF and TXT resume extraction
-- Resume text cleaning
-- Page-number removal
-- Repeated page-edge header and footer removal
-- Character counting
-- Token counting using `tiktoken`
-- Empty PDF detection
-- Scanned PDF detection
-- Corrupt PDF handling
-- Zero-byte PDF handling
-- Batch processing with exception handling
+- PDF and TXT resume extraction.
+- Resume text cleaning.
+- Page-number removal.
+- Repeated page-edge header and footer detection.
+- First-page candidate information preservation.
+- Character counting.
+- Token counting using `tiktoken`.
+- Empty PDF detection.
+- Scanned PDF detection.
+- Corrupt PDF handling.
+- Zero-byte PDF handling.
+- Multi-page header-preservation regression test.
+- Batch processing with exception handling.
+- Git commit and remote branch push.
 
 ---
 
@@ -398,4 +489,4 @@ Implemented and verified:
 
 **Assignment:** Prompt Engineering – Week 4, Day 4, First Half, Task 1
 
-**Project Topic:** Resume Input Handling
+**Project:** AI Resume Analyzer – Resume Input Handling
