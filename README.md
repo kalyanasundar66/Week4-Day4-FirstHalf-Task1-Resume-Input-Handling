@@ -1,41 +1,44 @@
 # AI Resume Analyzer – Resume Input Handling
 
-![Python](https://img.shields.io/badge/Python-3.x-blue)
-![PyMuPDF](https://img.shields.io/badge/PyMuPDF-PDF%20Extraction-green)
-![Status](https://img.shields.io/badge/Project-Completed-success)
-![Branch](https://img.shields.io/badge/Branch-feature%2Fresume--analyzer-purple)
+![Python](https://img.shields.io/badge/Python-3.11+-blue.svg)
+![PyMuPDF](https://img.shields.io/badge/PDF-PyMuPDF-green.svg)
+![Tokenizer](https://img.shields.io/badge/Tokenizer-tiktoken-orange.svg)
+![Status](https://img.shields.io/badge/Project-Completed-success.svg)
 
-## 1. Project Overview
+## Project Overview
 
-The **AI Resume Analyzer – Resume Input Handling** project focuses on extracting, cleaning, and validating resume documents in PDF and TXT formats.
+This project implements the resume input-handling component of an AI Resume Analyzer.
 
-This project is the input-processing module of an AI Resume Analyzer. It uses Python and PyMuPDF to extract resume content, clean unnecessary text, identify empty or scanned PDFs, and calculate character and approximate token counts.
+It reads resumes in PDF and TXT formats, extracts their text, cleans unnecessary formatting, and calculates character and token counts for each resume.
 
-The application processes multiple resume files from a dataset directory and displays individual statistics for each resume.
+The application also handles empty PDFs and scanned PDFs without extractable text by displaying clear and separate error messages.
 
-## 2. Project Objectives
+This project was developed as part of the **Prompt Engineering – Week 4, Day 4, First Half, Task 1: Resume Input Handling** assignment.
 
-- Collect eight dummy sample resumes in PDF and TXT formats.
+## Objectives
+
+- Create a Git feature branch named `feature/resume-analyzer`.
+- Collect and process 8 sample resumes in PDF and TXT formats.
 - Extract text from PDF files using PyMuPDF.
-- Read plain text files using Python file handling.
-- Remove unnecessary spaces and blank lines.
-- Remove common resume headers and standalone page numbers.
-- Handle missing, empty, and scanned PDF files with clear error messages.
-- Calculate character and approximate token counts for each resume.
-- Validate resume input before further processing.
+- Read plain-text resume files.
+- Clean unnecessary spaces, common resume headers, and page-number labels.
+- Preserve meaningful numeric information such as years and phone numbers.
+- Calculate character counts for each resume.
+- Calculate token counts using the `tiktoken` tokenizer.
+- Handle empty and scanned PDFs with clear error messages.
 
-## 3. Technologies Used
+## Technologies Used
 
 | Technology | Purpose |
 |---|---|
-| Python | Application development |
-| PyMuPDF | PDF text extraction and PDF generation |
+| Python | Main programming language |
+| PyMuPDF | PDF text extraction |
+| tiktoken | Token counting |
 | Regular Expressions | Text cleaning |
 | pathlib | File and directory handling |
-| PowerShell | Project execution |
 | Git and GitHub | Version control |
 
-## 4. Project Structure
+## Project Structure
 
 ```text
 Resume Input Handling/
@@ -57,8 +60,6 @@ Resume Input Handling/
 │   ├── resume_reader.py
 │   └── text_cleaner.py
 │
-├── tests/
-│
 ├── create_sample_pdfs.py
 ├── create_test_pdfs.py
 ├── main.py
@@ -67,303 +68,246 @@ Resume Input Handling/
 └── .gitignore
 ```
 
-## 5. Sample Resume Dataset
+## Dataset Description
 
-Eight dummy resumes were created for testing.
+The project uses 8 dummy sample resumes and 2 additional PDF files for error-handling tests.
 
-| File | Format | Sample Profile |
+| File | Format | Purpose |
 |---|---|---|
-| resume_01.pdf | PDF | Python Developer |
-| resume_02.pdf | PDF | Data Analyst |
-| resume_03.pdf | PDF | Machine Learning Engineer |
-| resume_04.pdf | PDF | Business Analyst |
-| resume_05.txt | TXT | Data Scientist |
-| resume_06.txt | TXT | AI Engineer |
-| resume_07.txt | TXT | Finance Analyst |
-| resume_08.txt | TXT | Healthcare Analyst |
+| resume_01.pdf | PDF | Sample resume 1 |
+| resume_02.pdf | PDF | Sample resume 2 |
+| resume_03.pdf | PDF | Sample resume 3 |
+| resume_04.pdf | PDF | Sample resume 4 |
+| resume_05.txt | TXT | Sample resume 5 |
+| resume_06.txt | TXT | Sample resume 6 |
+| resume_07.txt | TXT | Sample resume 7 |
+| resume_08.txt | TXT | Sample resume 8 |
+| empty_resume.pdf | PDF | Empty PDF test |
+| scanned_resume.pdf | PDF | Image-based scanned PDF test |
 
-All sample resumes use dummy candidate information.
+All sample resumes contain dummy information for project testing.
 
-Two additional PDF files were created for error-handling tests:
+## Implementation Details
 
-- `empty_resume.pdf` – An empty PDF with no extractable text.
-- `scanned_resume.pdf` – An image-based PDF containing visible dummy resume content without an embedded text layer.
+### 1. Resume Text Extraction
 
-## 6. Implementation Details
+Implemented in `src/resume_reader.py`.
 
-### 6.1 Resume Text Extraction
+The `read_resume(file_path)` function:
 
-File: `src/resume_reader.py`
+- Checks whether the input file exists.
+- Identifies the file format using its extension.
+- Extracts text from PDF files using PyMuPDF.
+- Reads TXT files using UTF-8 encoding.
+- Detects PDFs without extractable text.
+- Distinguishes image-based scanned PDFs from empty PDFs when embedded images are detected.
+- Displays clear error messages for unsupported or unreadable files.
 
-Implemented the `read_resume(file_path)` function.
+### 2. Text Cleaning
 
-**PDF extraction:**
+Implemented in `src/text_cleaner.py`.
 
-- Opens PDF files using `pymupdf.open()`.
-- Iterates through individual PDF pages.
-- Extracts text using `page.get_text()`.
-- Combines extracted page content into a single text string.
+The `clean_resume_text(text)` function performs the following operations:
 
-**TXT extraction:**
+- Removes leading and trailing spaces.
+- Removes unnecessary blank lines.
+- Removes repeated spaces within lines.
+- Removes common resume header labels such as `Resume`, `CV`, and `Curriculum Vitae`.
+- Removes standalone page-number labels such as `Page 1`, `Page 1 of 2`, and `Page 2/2`.
+- Preserves meaningful numbers such as years and phone numbers.
 
-- Opens text files using Python's built-in file handling.
-- Reads content using UTF-8 encoding.
+**Example:**
 
-**Input validation:**
+Input:
 
-- Checks whether the resume file exists.
-- Supports PDF and TXT formats.
-- Rejects unsupported file formats.
-- Detects files containing no readable text.
-- Raises clear errors for empty PDFs and PDFs without an embedded text layer.
+```text
+Resume
 
-### 6.2 Resume Text Cleaning
+2021
+9876543210
 
-File: `src/text_cleaner.py`
+Page 1 of 2
 
-Implemented the `clean_resume_text(text)` function.
+Python Developer
 
-Cleaning operations include:
-
-1. Removing leading and trailing spaces.
-2. Removing unnecessary blank lines.
-3. Removing repeated common headers such as Resume, CV, and Curriculum Vitae.
-4. Removing standalone page numbers.
-5. Replacing multiple spaces with a single space.
-
-Regular expressions are used for whitespace normalization and page-number detection.
-
-### 6.3 Character and Token Counting
-
-File: `main.py`
-
-After extracting and cleaning each resume, the application calculates:
-
-**Character count:**
-
-```python
-character_count = len(cleaned_text)
+Page 2/2
 ```
 
-**Approximate token count:**
+Cleaned output:
 
-```python
-token_count = len(cleaned_text.split())
+```text
+2021
+9876543210
+Python Developer
 ```
 
-The token count uses whitespace-based splitting. It is an approximate word/token count and is not an exact count from an LLM tokenizer.
+### 3. Character and Token Counting
 
-### 6.4 Resume Processing
+Implemented in `main.py`.
 
-The main application:
+The application calculates:
 
-1. Finds PDF and TXT files inside the `data` directory.
-2. Reads each resume using `read_resume()`.
-3. Cleans the extracted content using `clean_resume_text()`.
-4. Calculates character and token counts.
-5. Displays individual resume statistics.
-6. Reports errors for files without readable text.
-7. Continues processing the remaining files when an individual file fails.
+- **Character count:** Number of characters in the cleaned resume text.
+- **Token count:** Number of tokens generated using the `tiktoken` tokenizer.
 
-## 7. Execution Instructions
+Tokenizer configuration:
 
-### Step 1: Clone the Repository
+```python
+encoding = tiktoken.get_encoding("cl100k_base")
+```
+
+Token counting:
+
+```python
+def count_tokens(text):
+    return len(encoding.encode(text))
+```
+
+The `cl100k_base` encoding provides tokenizer-based counts rather than approximate word counts.
+
+### 4. Error Handling
+
+The application handles the following cases:
+
+| Scenario | Expected message |
+|---|---|
+| Empty PDF | No text found - empty PDF. |
+| Image-based scanned PDF | No text found - scanned file. OCR is required to read this PDF. |
+| Empty TXT file | Resume file is empty. |
+| Missing file | Resume file not found |
+| Unsupported format | Unsupported file format. Use PDF or TXT. |
+
+The application continues processing the remaining resumes when an individual file produces an error.
+
+**Note:** OCR is not implemented. Image-based PDFs without extractable text are detected and reported rather than converted into text.
+
+## Installation and Execution
+
+### Step 1: Clone the repository
 
 ```bash
 git clone https://github.com/kalyanasundar66/Week4-Day4-FirstHalf-Task1-Resume-Input-Handling.git
 ```
 
-### Step 2: Navigate to the Project
+### Step 2: Navigate to the project directory
 
 ```bash
 cd Week4-Day4-FirstHalf-Task1-Resume-Input-Handling
 ```
 
-### Step 3: Switch to the Feature Branch
+### Step 3: Create a virtual environment
 
 ```bash
-git switch feature/resume-analyzer
+python -m venv .venv
 ```
 
-### Step 4: Install Dependencies
+### Step 4: Activate the virtual environment
+
+Windows PowerShell:
+
+```powershell
+.venv\Scripts\Activate.ps1
+```
+
+### Step 5: Install dependencies
 
 ```bash
-python -m pip install -r requirements.txt
+pip install -r requirements.txt
 ```
 
-### Step 5: Generate Sample PDF Resumes
-
-```bash
-python create_sample_pdfs.py
-```
-
-### Step 6: Generate PDF Test Cases
-
-```bash
-python create_test_pdfs.py
-```
-
-This generates an empty PDF and an image-based PDF without an embedded text layer.
-
-### Step 7: Run the Application
+### Step 6: Run the application
 
 ```bash
 python main.py
 ```
 
-## 8. Actual Execution Results
+## Actual Execution Results
 
-The following results were obtained during project execution.
+The application successfully processed all 8 sample resumes.
 
-### 8.1 Successful Resume Processing
+### Resume Analysis Report
 
-| Resume | Format | Characters | Approx. Tokens |
+| Resume | Format | Characters | Tokens |
 |---|---|---:|---:|
-| resume_01.pdf | PDF | 356 | 46 |
-| resume_02.pdf | PDF | 304 | 39 |
-| resume_03.pdf | PDF | 326 | 39 |
-| resume_04.pdf | PDF | 314 | 39 |
-| resume_05.txt | TXT | 384 | 47 |
-| resume_06.txt | TXT | 348 | 44 |
-| resume_07.txt | TXT | 318 | 39 |
-| resume_08.txt | TXT | 298 | 37 |
-| **Total** | **8 resumes** | **2,648** | **330** |
+| resume_01.pdf | PDF | 356 | 81 |
+| resume_02.pdf | PDF | 304 | 67 |
+| resume_03.pdf | PDF | 326 | 76 |
+| resume_04.pdf | PDF | 314 | 67 |
+| resume_05.txt | TXT | 384 | 86 |
+| resume_06.txt | TXT | 348 | 83 |
+| resume_07.txt | TXT | 318 | 68 |
+| resume_08.txt | TXT | 298 | 66 |
+| **Total** | **8 resumes** | **2,648** | **594** |
 
-### 8.2 Error Handling Results
-
-| Test File | Test Scenario | Actual Result |
-|---|---|---|
-| empty_resume.pdf | Empty PDF | No text found error |
-| scanned_resume.pdf | Image-based PDF without text layer | No text found error |
-
-### 8.3 Sample Terminal Output
+### Error-Handling Results
 
 ```text
-============================================================
-             AI RESUME ANALYZER
-              RESUME REPORT
-============================================================
+empty_resume.pdf: Error - No text found - empty PDF.
 
-empty_resume.pdf: Error - No text found. The PDF may be scanned or the resume file may be empty.
-
-Resume: resume_01.pdf
-Characters: 356
-Tokens: 46
-
-Resume: resume_02.pdf
-Characters: 304
-Tokens: 39
-
-Resume: resume_03.pdf
-Characters: 326
-Tokens: 39
-
-Resume: resume_04.pdf
-Characters: 314
-Tokens: 39
-
-Resume: resume_05.txt
-Characters: 384
-Tokens: 47
-
-Resume: resume_06.txt
-Characters: 348
-Tokens: 44
-
-Resume: resume_07.txt
-Characters: 318
-Tokens: 39
-
-Resume: resume_08.txt
-Characters: 298
-Tokens: 37
-
-scanned_resume.pdf: Error - No text found. The PDF may be scanned or the resume file may be empty.
-
-============================================================
-             ANALYSIS COMPLETED
-============================================================
+scanned_resume.pdf: Error - No text found - scanned file.
+OCR is required to read this PDF.
 ```
 
-## 9. Testing and Validation
-
-The following scenarios were tested:
-
-| Test Case | Expected Behaviour | Result |
-|---|---|---|
-| PDF resume extraction | Extract readable PDF content | Passed |
-| TXT resume extraction | Read plain text content | Passed |
-| Extra whitespace | Normalize unnecessary spaces | Passed |
-| Blank lines | Remove unnecessary blank lines | Passed |
-| Resume headers | Remove common resume headers | Passed |
-| Page numbers | Remove standalone page numbers | Passed |
-| Empty PDF | Display no-text error | Passed |
-| Image-based scanned PDF | Display no-text error | Passed |
-| Multiple resume processing | Process remaining files after an error | Passed |
-| Character counting | Display character count | Passed |
-| Token counting | Display approximate token count | Passed |
-
-## 10. Error Handling
-
-The application handles the following input-validation scenarios:
-
-- Missing resume files.
-- Unsupported file formats.
-- Empty PDF files.
-- PDFs without an extractable text layer.
-- Empty text content.
-
-Example error message:
+### Execution Summary
 
 ```text
-scanned_resume.pdf: Error - No text found.
-The PDF may be scanned or the resume file may be empty.
+=================================================================
+                  AI RESUME ANALYZER
+=================================================================
+
+RESUME ANALYSIS REPORT
+-----------------------------------------------------------------
+empty_resume.pdf: Error - No text found - empty PDF.
+resume_01.pdf: 356 characters, 81 tokens
+resume_02.pdf: 304 characters, 67 tokens
+resume_03.pdf: 326 characters, 76 tokens
+resume_04.pdf: 314 characters, 67 tokens
+resume_05.txt: 384 characters, 86 tokens
+resume_06.txt: 348 characters, 83 tokens
+resume_07.txt: 318 characters, 68 tokens
+resume_08.txt: 298 characters, 66 tokens
+scanned_resume.pdf: Error - No text found - scanned file.
+OCR is required to read this PDF.
+
+=================================================================
+                 ANALYSIS COMPLETED
+=================================================================
 ```
 
-The application does not stop processing other resumes when one file produces an error.
+## Key Learnings
 
-## 11. Limitations
+Through this project, I learned:
 
-- OCR is not implemented. Image-based scanned PDFs are detected when they contain no extractable text, but their content is not converted into text.
-- Token counts are approximate and use whitespace-based splitting rather than a dedicated LLM tokenizer.
-- Header removal uses basic matching for common resume headers.
-- Page-number removal targets standalone page-number lines.
+1. How to extract text from PDF and TXT documents using Python.
+2. How to clean extracted text using regular expressions.
+3. How to preserve meaningful numeric information while removing page-number labels.
+4. How to calculate character counts and tokenizer-based token counts.
+5. How to use PyMuPDF to inspect PDF text and embedded images.
+6. How to handle empty files and scanned PDFs without stopping the entire application.
+7. How to organize a Python project into reusable modules.
+8. How to use Git branches and commits to manage project changes.
 
-## 12. Key Learning Outcomes
+## Limitations
 
-Through this project, the following concepts were implemented and practiced:
+- OCR functionality is not implemented.
+- Image-based scanned PDFs are detected but their contents cannot be extracted.
+- PDF header and footer removal is limited to common header labels and standalone page-number patterns.
+- Token counts depend on the selected tokenizer encoding (`cl100k_base`).
 
-- Document text extraction.
-- PDF processing using PyMuPDF.
-- Plain-text file handling.
-- Text cleaning and preprocessing.
-- Regular expressions.
-- File-path handling with pathlib.
-- Input validation and error handling.
-- Character and token counting.
-- Modular Python programming.
-- Git branching and GitHub version control.
-
-## 13. Git and GitHub
+## GitHub Repository
 
 **Repository:** [Week4-Day4-FirstHalf-Task1-Resume-Input-Handling](https://github.com/kalyanasundar66/Week4-Day4-FirstHalf-Task1-Resume-Input-Handling)
 
-**Development Branch:**
+**Development branch:** `feature/resume-analyzer`
 
-```text
-feature/resume-analyzer
-```
+## Project Status
 
-The project was developed and committed using Git, and the feature branch was pushed to GitHub.
+**Completed:** PDF and TXT extraction, text cleaning, character counting, tokenizer-based token counting, and empty/scanned PDF error handling.
 
-## 14. Author
+---
 
-**Kalyana Sundar**
+**Author:** Kalyana Sundar
 
-GitHub: [@kalyanasundar66](https://github.com/kalyanasundar66)
+**Project:** Prompt Engineering – Week 4, Day 4, First Half, Task 1
 
-## 15. Project Status
-
-**Completed – Resume Input Handling**
-
-The project implements PDF and TXT resume extraction, text cleaning, input validation, scanned/empty PDF detection, and character and approximate token reporting for eight dummy sample resumes.
+**Topic:** Resume Input Handling
