@@ -11,12 +11,15 @@ This project implements the resume input-handling component of an AI Resume Anal
 
 The application reads resumes in PDF and TXT formats, extracts their text, cleans unnecessary formatting, and calculates character and token counts for each resume.
 
-It also handles different PDF error scenarios, including:
+It also handles different input and PDF error scenarios, including:
 
 - Empty PDFs
 - Image-based scanned PDFs
 - Corrupt or invalid PDFs
-- Zero-byte PDF files
+- Zero-byte files
+- Password-protected PDFs
+- Empty TXT files
+- Unsupported file formats
 
 The application processes all available resumes without stopping when an individual file produces an error.
 
@@ -34,7 +37,7 @@ This project was developed as part of the **Prompt Engineering – Week 4, Day 4
 - Preserve candidate information on the first page.
 - Calculate character counts for each resume.
 - Calculate token counts using `tiktoken`.
-- Detect empty, scanned, corrupt, and zero-byte PDF files.
+- Detect empty, scanned, corrupt, zero-byte, and password-protected PDFs.
 - Display clear error messages without stopping the complete processing operation.
 
 ## 3. Technologies Used
@@ -116,6 +119,7 @@ The `read_resume(file_path)` function:
 - Detects zero-byte files before attempting extraction.
 - Identifies the file format using its extension.
 - Extracts PDF text using PyMuPDF.
+- Checks whether a PDF is password protected.
 - Reads TXT files using UTF-8 encoding.
 - Detects PDFs without extractable text.
 - Distinguishes empty PDFs from image-based scanned PDFs when embedded images are detected.
@@ -164,17 +168,13 @@ The function:
 
 **Important:** The first page is preserved to protect candidate information such as the candidate's name, email address, and contact details.
 
-The repeated-header detection uses the following condition:
+The repeated-header detection uses:
 
 ```python
-repeated_headers = {
-    line
-    for line, count in line_counts.items()
-    if count >= 2
-}
+for lines in page_lines:
 ```
 
-The removal process skips the first page:
+This ensures page 1 is included when counting repeated lines. The cleaning process still explicitly preserves the first page:
 
 ```python
 if page_index == 0:
@@ -249,11 +249,15 @@ The application handles different input and PDF extraction errors.
 | Image-based scanned PDF | No text found - scanned file. OCR is required to read this PDF. |
 | Corrupt PDF | Unable to read PDF - corrupt or invalid PDF file. |
 | Zero-byte PDF | Resume file is empty (0 bytes). |
+| Password-protected PDF | Unable to read PDF - password protected. |
 | Empty TXT | Resume file is empty. |
 | Missing file | Resume file not found |
 | Unsupported file format | Unsupported file format. Use PDF or TXT. |
+| Invalid TXT encoding | Unable to read TXT file - invalid text encoding. |
 
 The main processing function uses exception handling to ensure that one problematic resume does not interrupt the remaining resume processing.
+
+Password-protected PDF detection is implemented using PyMuPDF's `document.needs_pass` property.
 
 ## 8. Installation and Execution
 
@@ -371,7 +375,7 @@ Total tokens: 594
 
 ## 10. Multi-Page PDF Regression Test
 
-A separate regression test is intended to verify that candidate details on the first page are not removed when repeated headers are detected.
+A separate regression test verifies that candidate details on the first page are not removed when repeated headers are detected.
 
 Test scenarios:
 
@@ -387,13 +391,13 @@ Test scenarios:
 python -c "from src.resume_reader import remove_repeated_page_headers; pages=['Kalyana Sundar\nkalyana@example.com\nPython Developer\nExperience','Kalyana Sundar\nkalyana@example.com\nPython Developer\nCertifications\nAWS Cloud Practitioner\nProjects']; result=remove_repeated_page_headers(pages); print('\n--- PAGE 1 ---\n'+result[0]); print('\n--- PAGE 2 ---\n'+result[1])"
 ```
 
-Expected behaviour:
+**Result: Passed.**
 
 - Page 1 remains unchanged.
 - Repeated edge lines are removed from page 2.
 - Remaining page 2 content is preserved.
 
-Run this command to verify the current implementation before recording the regression test as passed.
+The regression test confirmed that including all pages in repeated-line detection fixes the two-page resume header-removal issue.
 
 ## 11. Git and GitHub Version Control
 
@@ -410,7 +414,7 @@ feature/resume-analyzer
 **Latest code fix commit:**
 
 ```text
-727f7b9 Fix repeated header detection across all PDF pages
+e97e3e3 Fix repeated header detection across all PDF pages
 ```
 
 **Git commands used:**
@@ -421,13 +425,10 @@ git commit -m "Fix repeated header detection across all PDF pages"
 git push origin feature/resume-analyzer
 ```
 
-**Latest verified Git status after the code push:**
+**Push result:**
 
 ```text
-On branch feature/resume-analyzer
-Your branch is up to date with 'origin/feature/resume-analyzer'.
-
-nothing to commit, working tree clean
+c336b7c..e97e3e3  feature/resume-analyzer -> feature/resume-analyzer
 ```
 
 The latest resume-reader fix was successfully pushed to the remote development branch.
@@ -445,9 +446,11 @@ Through this project, I learned:
 7. How to calculate character counts and tokenizer-based token counts.
 8. How to use `tiktoken` for tokenization.
 9. How to handle empty, scanned, corrupt, and zero-byte PDF files.
-10. How to use exception handling to prevent an entire batch process from stopping.
-11. How to organize a Python project using reusable modules.
-12. How to manage project changes using Git branches and commits.
+10. How to detect password-protected PDFs.
+11. How to use exception handling to prevent an entire batch process from stopping.
+12. How to organize a Python project using reusable modules.
+13. How to manage project changes using Git branches and commits.
+14. How to test and fix a regression issue in multi-page PDF processing.
 
 ## 13. Limitations
 
@@ -458,6 +461,7 @@ Through this project, I learned:
 - Repeated meaningful content at the edges of multiple pages could potentially be removed if it appears identically on multiple pages.
 - Standalone one-to-three-digit lines are treated as page numbers, so meaningful standalone numbers in that format could also be removed.
 - Token counts depend on the selected tokenizer encoding (`cl100k_base`).
+- Password-protected PDFs are detected, but password entry and decryption are not implemented.
 
 ## 14. Project Status
 
@@ -470,6 +474,7 @@ Implemented and tested:
 - Page-number removal.
 - Repeated page-edge header and footer detection.
 - First-page candidate information preservation.
+- Two-page PDF regression test.
 - Character counting.
 - Token counting using `tiktoken`.
 - Empty PDF detection.
@@ -479,7 +484,7 @@ Implemented and tested:
 - Batch processing with exception handling.
 - Git commit and remote branch push.
 
-The separate two-page regression test should be executed against the latest code before marking that specific test as passed.
+Password-protected PDF detection is implemented in the resume reader. A separate password-protected test file has not been included in the reported 12-file execution results.
 
 ---
 
