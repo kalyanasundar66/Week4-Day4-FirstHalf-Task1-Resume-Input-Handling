@@ -7,16 +7,13 @@ def read_resume(file_path):
     """
     Read resume content from PDF or TXT files.
 
-    Args:
-        file_path: Location of the resume file.
-
-    Returns:
-        Extracted text from the resume.
+    Raises:
+        FileNotFoundError: If the file does not exist.
+        ValueError: If the file is empty or scanned.
     """
 
     file_path = Path(file_path)
 
-    # Check whether the file exists
     if not file_path.exists():
         raise FileNotFoundError(
             f"Resume file not found: {file_path}"
@@ -26,6 +23,7 @@ def read_resume(file_path):
     if file_path.suffix.lower() == ".pdf":
 
         extracted_text = []
+        has_images = False
 
         with pymupdf.open(file_path) as document:
 
@@ -33,7 +31,23 @@ def read_resume(file_path):
                 page_text = page.get_text()
                 extracted_text.append(page_text)
 
+                if page.get_images(full=True):
+                    has_images = True
+
         resume_text = "\n".join(extracted_text)
+
+        # Distinguish scanned and empty PDFs
+        if not resume_text.strip():
+
+            if has_images:
+                raise ValueError(
+                    "No text found - scanned file. "
+                    "OCR is required to read this PDF."
+                )
+
+            raise ValueError(
+                "No text found - empty PDF."
+            )
 
     # Read TXT files
     elif file_path.suffix.lower() == ".txt":
@@ -45,16 +59,12 @@ def read_resume(file_path):
         ) as file:
             resume_text = file.read()
 
+        if not resume_text.strip():
+            raise ValueError("Resume file is empty.")
+
     else:
         raise ValueError(
             "Unsupported file format. Use PDF or TXT."
-        )
-
-    # Check whether the file contains readable text
-    if not resume_text.strip():
-        raise ValueError(
-            "No text found. The PDF may be scanned "
-            "or the resume file may be empty."
         )
 
     return resume_text
