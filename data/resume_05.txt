@@ -1,0 +1,18 @@
+
+PRIYA SHARMA
+Data Scientist
+
+PROFESSIONAL SUMMARY
+Entry-level Data Scientist with knowledge of Python,
+statistics, machine learning and data visualization.
+
+TECHNICAL SKILLS
+Python, Pandas, NumPy, Scikit-learn, SQL,
+Matplotlib and Power BI.
+
+PROJECTS
+Customer Churn Prediction using Machine Learning.
+Sales Forecasting using Regression Models.
+
+EDUCATION
+Bachelor of Computer Applications

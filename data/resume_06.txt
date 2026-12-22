@@ -1,0 +1,18 @@
+
+ARJUN KUMAR
+AI Engineer
+
+PROFESSIONAL SUMMARY
+Aspiring AI Engineer interested in Generative AI,
+Natural Language Processing and Deep Learning.
+
+TECHNICAL SKILLS
+Python, TensorFlow, PyTorch, LangChain,
+LLMs and Prompt Engineering.
+
+PROJECTS
+Built a basic RAG-based chatbot.
+Developed a text classification application.
+
+EDUCATION
+Bachelor of Engineering
