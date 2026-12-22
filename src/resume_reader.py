@@ -23,8 +23,8 @@ def remove_repeated_page_headers(page_texts):
 
     repeated_lines = []
 
-    # Identify repeated edge lines on pages after page 1.
-    for lines in page_lines[1:]:
+    # Identify repeated edge lines across all pages.
+    for lines in page_lines:
 
         edge_lines = set(
             line.strip()
