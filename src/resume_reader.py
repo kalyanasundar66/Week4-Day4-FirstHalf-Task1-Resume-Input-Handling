@@ -4,16 +4,13 @@ from pathlib import Path
 from collections import Counter
 
 
-
-
-
 def remove_repeated_page_headers(page_texts):
     """
     Remove identical lines repeated in the top or bottom
     three lines across multiple PDF pages.
 
-    Detect repeated lines across all pages, but preserve
-    the first page to protect candidate information.
+    Preserve the first page because it may contain
+    important candidate details such as name and email.
     """
 
     if len(page_texts) < 2:
@@ -26,9 +23,8 @@ def remove_repeated_page_headers(page_texts):
 
     repeated_lines = []
 
-    # Identify edge lines repeated across all pages,
-    # including page 1.
-    for lines in page_lines:
+    # Identify repeated edge lines on pages after page 1.
+    for lines in page_lines[1:]:
 
         edge_lines = set(
             line.strip()
@@ -50,7 +46,7 @@ def remove_repeated_page_headers(page_texts):
 
     for page_index, lines in enumerate(page_lines):
 
-        # Preserve the first page completely.
+        # Always preserve the first page.
         if page_index == 0:
             cleaned_pages.append("\n".join(lines))
             continue
@@ -108,6 +104,12 @@ def read_resume(file_path):
         try:
 
             with pymupdf.open(file_path) as document:
+
+                # Check whether PDF is password protected
+                if document.needs_pass:
+                    raise ValueError(
+                        "Unable to read PDF - password protected."
+                    )
 
                 page_texts = []
                 has_images = False
